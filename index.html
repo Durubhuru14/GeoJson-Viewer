@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Cadastral Map Viewer — Land Parcel Explorer</title>
+
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="map"></div>
+
+    <div id="instruction-overlay">
+      <div id="instruction-card">
+        <span class="icon-map">🗺️</span>
+        <h2>Cadastral Map Viewer</h2>
+        <p>
+          Load a <strong>GeoJSON</strong> file to display land parcels over
+          satellite imagery.<br />Use the <strong>"Load GeoJSON"</strong> button
+          or drag &amp; drop a <code>.geojson</code> file anywhere.
+        </p>
+        <button
+          class="btn btn-primary"
+          id="btn-load-instruct"
+          aria-label="Load GeoJSON file"
+        >
+          📂 Load GeoJSON
+        </button>
+      </div>
+    </div>
+
+    <input
+      type="file"
+      id="file-input"
+      accept=".geojson,.json,application/geo+json,application/json"
+      style="display: none"
+      aria-hidden="true"
+    />
+
+    <div id="drop-zone">
+      <div class="drop-message">📥 Drop GeoJSON file here</div>
+    </div>
+
+    <div id="loading-overlay">
+      <div id="loading-spinner"></div>
+      <div id="loading-text">Processing parcels…</div>
+      <div id="loading-progress">
+        <div id="loading-progress-bar"></div>
+      </div>
+    </div>
+
+    <div id="top-bar">
+      <div id="search-wrapper">
+        <span id="search-icon">🔍</span>
+        <input
+          type="text"
+          id="search-input"
+          placeholder="Search survey number…"
+          autocomplete="off"
+          disabled
+        />
+        <div id="search-results"></div>
+      </div>
+      <button
+        class="btn btn-primary"
+        id="btn-load"
+        aria-label="Load GeoJSON file"
+      >
+        📂 Load
+      </button>
+      <button
+        class="btn btn-outline btn-icon"
+        id="btn-darkmode"
+        aria-label="Toggle dark mode"
+        title="Toggle dark mode"
+      >
+        🌓
+      </button>
+      <button
+        class="btn btn-outline btn-icon"
+        id="btn-fullscreen"
+        aria-label="Toggle fullscreen"
+        title="Fullscreen"
+      >
+        ⛶
+      </button>
+    </div>
+
+    <!-- Stats bar removed completely -->
+
+    <button
+      class="btn btn-outline btn-icon"
+      id="sidebar-toggle"
+      aria-label="Toggle control panel"
+      title="Controls"
+    >
+      ⚙️
+    </button>
+
+    <div id="sidebar">
+      <div id="sidebar-header">
+        <h3>⚙️ Controls</h3>
+        <button
+          class="btn btn-outline btn-sm"
+          id="btn-collapse-sidebar"
+          aria-label="Close panel"
+        >
+          ✕
+        </button>
+      </div>
+      <div id="sidebar-content">
+        <div class="control-group">
+          <label>Fill Color</label>
+          <div class="color-input-wrapper">
+            <input
+              type="color"
+              id="picker-fill-color"
+              value="#e8a87c"
+              title="Parcel fill color"
+            />
+            <span
+              id="val-fill-color"
+              style="font-size: 0.85rem; color: var(--text)"
+              >#e8a87c</span
+            >
+          </div>
+        </div>
+        <div class="control-group">
+          <label
+            >Fill Opacity
+            <span class="val" id="val-fill-opacity">40%</span></label
+          >
+          <input
+            type="range"
+            id="slider-fill-opacity"
+            min="0"
+            max="100"
+            value="40"
+            step="1"
+          />
+        </div>
+        <div class="control-group">
+          <label
+            >Boundary Opacity
+            <span class="val" id="val-boundary-opacity">80%</span></label
+          >
+          <input
+            type="range"
+            id="slider-boundary-opacity"
+            min="0"
+            max="100"
+            value="80"
+            step="1"
+          />
+        </div>
+        <div class="control-group">
+          <label
+            >Label Opacity
+            <span class="val" id="val-label-opacity">90%</span></label
+          >
+          <input
+            type="range"
+            id="slider-label-opacity"
+            min="0"
+            max="100"
+            value="90"
+            step="1"
+          />
+        </div>
+        <div class="control-group">
+          <label
+            >Boundary Width
+            <span class="val" id="val-boundary-width">2px</span></label
+          >
+          <input
+            type="range"
+            id="slider-boundary-width"
+            min="1"
+            max="8"
+            value="2"
+            step="0.5"
+          />
+        </div>
+        <div class="control-group">
+          <label
+            >Label Size <span class="val" id="val-label-size">11px</span></label
+          >
+          <input
+            type="range"
+            id="slider-label-size"
+            min="8"
+            max="22"
+            value="11"
+            step="1"
+          />
+        </div>
+        <div class="toggle-row">
+          <span>Show Labels</span>
+          <label class="toggle-switch" aria-label="Toggle survey labels">
+            <input type="checkbox" id="toggle-labels" checked />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <span>Show Boundaries</span>
+          <label class="toggle-switch" aria-label="Toggle parcel boundaries">
+            <input type="checkbox" id="toggle-boundaries" checked />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="control-group">
+          <label>Basemap</label>
+          <select class="basemap-select" id="select-basemap">
+            <option value="esri-imagery" selected>🛰️ ESRI World Imagery</option>
+            <option value="osm">🗺️ OpenStreetMap</option>
+            <option value="carto-light">🏙️ Carto Light</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast-container"></div>
+
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <script src="https://unpkg.com/@turf/turf@6/turf.min.js"></script>
+    <script src="./script.js" type="text/javascript"></script>
+  </body>
+</html>
